@@ -1,0 +1,92 @@
+"""Мост Kivy -> Yandex Mobile Ads SDK (rewarded).
+ЧЕРНОВИК: не проверен на устройстве. Сигнатуры методов слушателя
+сверить с документацией SDK 8.x.
+"""
+from kivy.clock import Clock
+from jnius import autoclass, PythonJavaClass, java_method
+
+DEMO_BLOCK_ID = "demo-rewarded-yandex"
+
+_MobileAds = autoclass("com.yandex.mobile.ads.common.MobileAds")
+_AdRequestBuilder = autoclass("com.yandex.mobile.ads.common.AdRequest$Builder")
+_RewardedAdLoader = autoclass("com.yandex.mobile.ads.rewarded.RewardedAdLoader")
+_Activity = autoclass("org.kivy.android.PythonActivity")
+
+
+class _Listener(PythonJavaClass):
+    __javainterfaces__ = ["com/yandex/mobile/ads/rewarded/RewardedAdEventListener"]
+    __javacontext__ = "app"
+
+    def __init__(self, bridge):
+        super().__init__()
+        self.bridge = bridge
+
+    @java_method("(Lcom/yandex/mobile/ads/rewarded/RewardedAd;)V")
+    def onAdLoaded(self, ad):
+        self.bridge._to_main(self.bridge._show_loaded, ad)
+
+    @java_method("(Lcom/yandex/mobile/ads/common/AdRequestError;)V")
+    def onAdFailedToLoad(self, error):
+        self.bridge._to_main(self.bridge._fail, str(error))
+
+    @java_method("(Lcom/yandex/mobile/ads/rewarded/Reward;)V")
+    def onRewarded(self, reward):
+        self.bridge.rewarded = True
+
+    @java_method("()V")
+    def onAdDismissed(self):
+        self.bridge._to_main(self.bridge._finish, None)
+
+    @java_method("()V")
+    def onAdShown(self):
+        pass
+
+    @java_method("()V")
+    def onAdClicked(self):
+        pass
+
+    @java_method("()V")
+    def onReturnedToApplication(self):
+        pass
+
+
+class YandexRewardedAd:
+    def __init__(self, on_reward, on_error):
+        self.on_reward = on_reward
+        self.on_error = on_error
+        self.rewarded = False
+        self.ad = None
+
+        self.activity = _Activity.mCurrentActivity or _Activity.mActivity
+        _MobileAds.initialize(self.activity)
+
+        self.loader = _RewardedAdLoader(self.activity, DEMO_BLOCK_ID)
+        self.listener = _Listener(self)
+        self.loader.setAdLoadListener(self.listener)
+
+    def preload(self):
+        self.loader.loadAd(_AdRequestBuilder().build())
+
+    def show(self):
+        self.rewarded = False
+        if self.ad is None:
+            self.loader.loadAd(_AdRequestBuilder().build())
+
+    def _to_main(self, fn, arg):
+        Clock.schedule_once(lambda dt: fn(arg), 0)
+
+    def _show_loaded(self, ad):
+        self.ad = ad
+        ad.setAdEventListener(self.listener)
+        ad.show(self.activity)
+
+    def _finish(self, _):
+        if self.rewarded:
+            self.on_reward()
+        else:
+            self.on_error("ролик закрыт без награды")
+        self.ad = None
+        self.preload()
+
+    def _fail(self, message):
+        self.on_error(message)
