@@ -8,7 +8,10 @@ version = 0.1.0
 source.dir = .
 source.filename = main.py
 
-requirements = python3,kivy==2.3.0,pyjnius
+# pyjnius 1.9.0 и kivy 2.3.2 — единственная пара с поддержкой Python 3.14,
+# который собирает p4a master. pyjnius 1.9.0 идёт готовым колесом
+# android_24_arm64_v8a, kivy 2.3.2 собирается рецептом.
+requirements = python3,kivy==2.3.2,pyjnius==1.9.0
 
 # SDK 8 требует compileSdkVersion 35+
 android.api = 35
@@ -17,10 +20,8 @@ android.archs = arm64-v8a
 android.permissions = INTERNET,AD_ID
 
 # SDK Яндекса: новые версии НЕ публикуются в Maven Central,
-# поэтому нужен репозиторий Яндекса. Вариант A:
+# поэтому нужен репозиторий Яндекса.
 android.gradle_repositories = maven { url "https://ads.maven.yandex.net/maven2/" }
-# Если gradle не найдёт артефакт, попробуй вариант B (поддерживается
-# шаблоном p4a): android.add_gradle_repositories = ...
 android.gradle_dependencies = com.yandex.android:mobileads:8.6.0
 
 android.accept_sdk_license = True
