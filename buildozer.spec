@@ -8,12 +8,9 @@ version = 0.1.0
 source.dir = .
 source.filename = main.py
 
-requirements = python3,kivy,pyjnius
+requirements = python3,kivy,pyjnius,requests,filetype,charset_normalizer==2.1.1
 
-# ПИН: стабильный релиз p4a вместо подвижного master.
-# Опция обязана жить в секции [app]: buildozer читает её через
-# config.get('app', 'p4a.branch', fallback='master') — в [buildozer]
-# она молча игнорируется (проверено по исходнику targets/android.py).
+# ПИН: стабильный релиз p4a. Читается buildozer только из секции [app].
 p4a.branch = v2026.05.09
 
 android.api = 35
@@ -22,7 +19,6 @@ android.archs = arm64-v8a
 android.permissions = INTERNET,AD_ID
 
 android.gradle_repositories = "maven { url 'https://ads.maven.yandex.net/' }"
-android.add_gradle_repositories = "maven { url 'https://ads.maven.yandex.net/' }"
 android.gradle_dependencies = com.yandex.android:mobileads:8.6.0
 
 android.accept_sdk_license = True
