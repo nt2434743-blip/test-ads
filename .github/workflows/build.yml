@@ -3,9 +3,7 @@ on: push
 
 jobs:
   build:
-    # ПИН: ubuntu-24.04. Для него buildozer официально поддерживает
-    # p4a master + Python 3.10-3.12. ubuntu-latest (26.04) требует
-    # p4a develop + Python 3.14 — это другая, более хрупкая ветка.
+    # ПИН: ubuntu-24.04 — задокументированная комбинация buildozer/p4a
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -20,8 +18,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # ФИКС libffi: autogen.sh требует макрос LT_SYS_SYMBOL_USCORE,
-      # он живёт в libltdl-dev. Без него autoreconf падает.
+      # ФИКС libffi: макрос LT_SYS_SYMBOL_USCORE живёт в libltdl-dev
       - name: Install build tools (libtool, libltdl-dev)
         run: |
           sudo apt-get update
@@ -31,8 +28,8 @@ jobs:
         run: |
           pip install buildozer cython==0.29.34
 
-      # ФИКС "Aidl not found": заранее ставим build-tools (внутри них aidl),
-      # платформу и platform-tools в SDK-папку buildozer.
+      # ФИКС "Aidl not found": заранее ставим build-tools (внутри aidl),
+      # платформу и platform-tools в SDK-папку buildozer
       - name: Pre-install SDK components (aidl)
         run: |
           SDK=$HOME/.buildozer/android/platform/android-sdk
@@ -43,7 +40,12 @@ jobs:
           ln -sfn $ANDROID_HOME/cmdline-tools/latest $SDK/cmdline-tools/latest
           ln -sfn $SDK/cmdline-tools/latest $SDK/tools
 
+      # ФИКС "not a supported wheel on this platform": разрешаем pip
+      # принимать android-колёса (--platform требует --only-binary=:all:)
       - name: Build APK
+        env:
+          PIP_PLATFORM: "linux_x86_64 android_24_arm64_v8a"
+          PIP_ONLY_BINARY: ":all:"
         run: |
           set -o pipefail
           buildozer android debug 2>&1 | tee build.log
