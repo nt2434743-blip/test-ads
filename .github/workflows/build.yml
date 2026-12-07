@@ -20,6 +20,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # ФИКС libffi: autogen.sh требует макрос LT_SYS_SYMBOL_USCORE,
+      # он живёт в libltdl-dev. Без него autoreconf падает.
+      - name: Install build tools (libtool, libltdl-dev)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libtool libltdl-dev autoconf automake pkg-config
+
       - name: Install buildozer
         run: |
           pip install buildozer cython==0.29.34
