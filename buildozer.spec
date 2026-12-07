@@ -12,6 +12,9 @@ requirements = python3,kivy,pyjnius,requests,filetype,charset_normalizer==2.1.1
 
 # ПИН: стабильный релиз p4a. Читается buildozer только из секции [app].
 p4a.branch = v2026.05.09
+# Локальная копия p4a: её клонирует и патчит воркфлоу
+# (compileSdk 34 при targetSdk 33 — см. шаг в build.yml)
+p4a.source_dir = /home/runner/.buildozer/android/platform/p4a
 
 android.api = 33
 android.minapi = 24
