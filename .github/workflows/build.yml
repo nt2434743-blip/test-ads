@@ -31,10 +31,9 @@ jobs:
         run: |
           pip install buildozer cython==0.29.34
 
-      # ФИКС "Aidl not found": заранее ставим build-tools (внутри aidl),
-      # платформы и platform-tools в SDK-папку buildozer.
-      # android-33 — цель из buildozer.spec (обход краша hidapi на Android 14+),
-      # android-35 оставлен, чтобы не ломать прошлый работавший сценарий.
+      # ФИКС "Aidl not found" + ФИКС "Requested API target 33 is not available":
+      # p4a ищет платформы в дефолтном SDK раннера ($ANDROID_HOME),
+      # а не в SDK buildozer, поэтому android-33 ставим в ОБОИХ местах.
       - name: Pre-install SDK components (aidl, android-33)
         run: |
           SDK=$HOME/.buildozer/android/platform/android-sdk
@@ -42,19 +41,22 @@ jobs:
           SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
           yes | $SDKM --sdk_root=$SDK --licenses
           yes | $SDKM --sdk_root=$SDK "platform-tools" "platforms;android-33" "platforms;android-35" "build-tools;34.0.0"
+          # ВАЖНО: платформа 33 в дефолтный SDK раннера — именно его читает p4a
+          yes | $SDKM --licenses > /dev/null
+          yes | $SDKM "platforms;android-33"
           ln -sfn $ANDROID_HOME/cmdline-tools/latest $SDK/cmdline-tools/latest
           ln -sfn $SDK/cmdline-tools/latest $SDK/tools
-          # Диагностика: как sdkmanager реально назвал папку платформы 33
-          echo "=== Содержимое $SDK/platforms ==="
-          ls -la $SDK/platforms
-          # Если платформа легла как android-33-ext3 — копируем под имя,
-          # которое ищет p4a. Если уже лежит как android-33 — ничего не делаем.
+          # Диагностика: показываем обе папки platforms
+          echo "=== Платформы в SDK buildozer ==="
+          ls $SDK/platforms
+          echo "=== Платформы в дефолтном SDK раннера (его читает p4a) ==="
+          ls $ANDROID_HOME/platforms
           if [ ! -d "$SDK/platforms/android-33" ] && [ -d "$SDK/platforms/android-33-ext3" ]; then
             cp -r "$SDK/platforms/android-33-ext3" "$SDK/platforms/android-33"
           fi
-          test -d "$SDK/platforms/android-33" \
-            && echo "OK: platforms/android-33 на месте" \
-            || { echo "FAIL: android-33 не появилась — смотри листинг выше"; exit 1; }
+          test -d "$ANDROID_HOME/platforms/android-33" \
+            && echo "OK: android-33 видна там, где её ищет p4a" \
+            || { echo "FAIL: android-33 не появилась в $ANDROID_HOME/platforms"; exit 1; }
 
       - name: Verify config actually used
         run: |
