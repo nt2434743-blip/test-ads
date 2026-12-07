@@ -1,0 +1,42 @@
+name: Build APK
+on: push
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      # Java 17 — старый sdkmanager buildozer не работает с Java 21+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install buildozer
+        run: |
+          pip install buildozer cython==0.29.33
+
+      # ФИКС "Aidl not found": заранее ставим build-tools (внутри них aidl),
+      # платформу и platform-tools в SDK-папку buildozer.
+      # buildozer увидит готовую папку и пропустит свою установку SDK.
+      - name: Pre-install SDK components (aidl)
+        run: |
+          SDK=$HOME/.buildozer/android/platform/android-sdk
+          mkdir -p $SDK
+          SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          yes | $SDKM --sdk_root=$SDK --licenses
+          yes | $SDKM --sdk_root=$SDK "platform-tools" "platforms;android-35" "build-tools;34.0.0"
+
+      - name: Build APK
+        run: buildozer android debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: spike-apk
+          path: bin/*.apk
