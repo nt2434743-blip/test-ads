@@ -42,14 +42,14 @@ jobs:
           ln -sfn $ANDROID_HOME/cmdline-tools/latest $SDK/cmdline-tools/latest
           ln -sfn $SDK/cmdline-tools/latest $SDK/tools
 
-      # Проверка: печатает в лог, какая конфигурация реально в репе
       - name: Verify config actually used
         run: |
-          echo "=== buildozer.spec: p4a pin ==="
-          grep "p4a.branch" buildozer.spec || echo "!!! p4a.branch NOT SET"
-          echo "=== stale PIP vars check ==="
+          echo "=== p4a.branch внутри секции [app] ==="
+          sed -n '/^\[app\]/,/^\[buildozer\]/p' buildozer.spec | grep "p4a.branch" \
+            || { echo "!!! ПИН НЕ В СЕКЦИИ [app]"; exit 1; }
+          echo "=== старые PIP-переменные ==="
           if grep -E "PIP_PLATFORM|PIP_ONLY_BINARY" .github/workflows/build.yml; then
-            echo "!!! STALE PIP VARS STILL IN build.yml"
+            echo "!!! STALE PIP VARS"; exit 1
           else
             echo "OK: no stale PIP vars"
           fi
