@@ -3,7 +3,7 @@ on: push
 
 jobs:
   build:
-    # ПИН: ubuntu-24.04 — задокументированная комбинация buildozer/p4a
+    # ПИН: ubuntu-24.04 — сочетание, для которого задокументирована сборка
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -12,13 +12,14 @@ jobs:
         with:
           python-version: "3.10"
 
-      # Java 17 — старый sdkmanager buildozer не работает с Java 21+
+      # Java 17 — sdkmanager buildozer не работает с Java 21+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
       # ФИКС libffi: макрос LT_SYS_SYMBOL_USCORE живёт в libltdl-dev
+      # (проверено: с этим шагом autoreconf libffi проходил до конца)
       - name: Install build tools (libtool, libltdl-dev)
         run: |
           sudo apt-get update
@@ -28,8 +29,7 @@ jobs:
         run: |
           pip install buildozer cython==0.29.34
 
-      # ФИКС "Aidl not found": заранее ставим build-tools (внутри aidl),
-      # платформу и platform-tools в SDK-папку buildozer
+      # ФИКС "Aidl not found" (проверено: aidl находился в логах прогонов)
       - name: Pre-install SDK components (aidl)
         run: |
           SDK=$HOME/.buildozer/android/platform/android-sdk
@@ -40,12 +40,7 @@ jobs:
           ln -sfn $ANDROID_HOME/cmdline-tools/latest $SDK/cmdline-tools/latest
           ln -sfn $SDK/cmdline-tools/latest $SDK/tools
 
-      # ФИКС "not a supported wheel on this platform": разрешаем pip
-      # принимать android-колёса (--platform требует --only-binary=:all:)
       - name: Build APK
-        env:
-          PIP_PLATFORM: "linux_x86_64 android_24_arm64_v8a"
-          PIP_ONLY_BINARY: ":all:"
         run: |
           set -o pipefail
           buildozer android debug 2>&1 | tee build.log
