@@ -2,6 +2,7 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+
 jobs:
   build:
     # ПИН: ubuntu-24.04 — сочетание, для которого задокументирована сборка
@@ -20,7 +21,6 @@ jobs:
           java-version: "17"
 
       # ФИКС libffi: макрос LT_SYS_SYMBOL_USCORE живёт в libltdl-dev
-      # (проверено: с этим шагом autoreconf libffi проходил до конца)
       - name: Install build tools (libtool, libltdl-dev)
         run: |
           sudo apt-get update
@@ -30,7 +30,8 @@ jobs:
         run: |
           pip install buildozer cython==0.29.34
 
-      # ФИКС "Aidl not found" (проверено: aidl находился в логах прогонов)
+      # ФИКС "Aidl not found": заранее ставим build-tools (внутри aidl),
+      # платформу и platform-tools в SDK-папку buildozer
       - name: Pre-install SDK components (aidl)
         run: |
           SDK=$HOME/.buildozer/android/platform/android-sdk
@@ -40,6 +41,18 @@ jobs:
           yes | $SDKM --sdk_root=$SDK "platform-tools" "platforms;android-35" "build-tools;34.0.0"
           ln -sfn $ANDROID_HOME/cmdline-tools/latest $SDK/cmdline-tools/latest
           ln -sfn $SDK/cmdline-tools/latest $SDK/tools
+
+      # Проверка: печатает в лог, какая конфигурация реально в репе
+      - name: Verify config actually used
+        run: |
+          echo "=== buildozer.spec: p4a pin ==="
+          grep "p4a.branch" buildozer.spec || echo "!!! p4a.branch NOT SET"
+          echo "=== stale PIP vars check ==="
+          if grep -E "PIP_PLATFORM|PIP_ONLY_BINARY" .github/workflows/build.yml; then
+            echo "!!! STALE PIP VARS STILL IN build.yml"
+          else
+            echo "OK: no stale PIP vars"
+          fi
 
       - name: Build APK
         run: |
