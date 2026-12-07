@@ -1,6 +1,7 @@
 name: Build APK
-on: push
-
+on:
+  push:
+  workflow_dispatch:
 jobs:
   build:
     # ПИН: ubuntu-24.04 — сочетание, для которого задокументирована сборка
