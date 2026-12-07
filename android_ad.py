@@ -1,16 +1,40 @@
-"""Мост Kivy → Yandex Mobile Ads SDK (rewarded).
-Внимание: точные сигнатуры методов слушателя сверяй с документацией
-SDK 8.x — спайк как раз существует, чтобы их проверить.
-"""
+"""Мост Kivy → Yandex Mobile Ads SDK (rewarded)."""
+import traceback
+
 from kivy.clock import Clock
 from jnius import autoclass, PythonJavaClass, java_method
 
 DEMO_BLOCK_ID = "demo-rewarded-yandex"
 
-_MobileAds = autoclass("com.yandex.mobile.ads.common.MobileAds")
-_AdRequestBuilder = autoclass("com.yandex.mobile.ads.common.AdRequest$Builder")
-_RewardedAdLoader = autoclass("com.yandex.mobile.ads.rewarded.RewardedAdLoader")
-_Activity = autoclass("org.kivy.android.PythonActivity")
+
+class MissingSdkError(Exception):
+    """Классы рекламного SDK не найдены в APK."""
+
+
+def _load_class(name):
+    """Грузит Java-класс. Если autoclass не находит — пробует загрузчик
+    приложения напрямую и печатает в лог, что видит. Ничего не бросает."""
+    try:
+        return autoclass(name)
+    except Exception:
+        print(f"[android_ad] autoclass не нашёл {name}:")
+        print(traceback.format_exc())
+    try:
+        act = autoclass("org.kivy.android.PythonActivity")
+        cls = act.mActivity.getClassLoader().loadClass(name)
+        print(f"[android_ad] через loadClass нашёл: {cls}")
+        return cls
+    except Exception:
+        print(f"[android_ad] класса {name} нет в APK:")
+        print(traceback.format_exc())
+        return None
+
+
+_MobileAds = _load_class("com.yandex.mobile.ads.common.MobileAds")
+_AdRequestBuilder = _load_class("com.yandex.mobile.ads.common.AdRequest$Builder")
+_RewardedAdLoader = _load_class("com.yandex.mobile.ads.rewarded.RewardedAdLoader")
+_Activity = _load_class("org.kivy.android.PythonActivity")
+
 
 class _Listener(PythonJavaClass):
     __javainterfaces__ = ["com/yandex/mobile/ads/rewarded/RewardedAdEventListener"]
@@ -48,8 +72,14 @@ class _Listener(PythonJavaClass):
     def onReturnedToApplication(self):
         pass
 
+
 class YandexRewardedAd:
     def __init__(self, on_reward, on_error):
+        if _MobileAds is None or _RewardedAdLoader is None or _AdRequestBuilder is None:
+            raise MissingSdkError(
+                "классы Yandex SDK не найдены в APK — подробности в логкате, тег [android_ad]"
+            )
+
         self.on_reward = on_reward
         self.on_error = on_error
         self.rewarded = False
@@ -70,7 +100,7 @@ class YandexRewardedAd:
         if self.ad is None:
             self.loader.loadAd(_AdRequestBuilder().build())
 
-    # --- всё, что приходит из Java-потоков, пересылаем в главный поток Kivy ---
+    # --- всё из Java-потоков пересылаем в главный поток Kivy ---
     def _to_main(self, fn, arg):
         Clock.schedule_once(lambda dt: fn(arg), 0)
 

@@ -1,4 +1,6 @@
 import sys
+import traceback
+
 from kivy.clock import Clock
 
 
@@ -12,12 +14,30 @@ class FakeAd:
         pass
 
     def show(self):
-        print("[FAKE AD] ролик просмотрен")
+        print("[FAKE AD] «ролик» просмотрен")
         Clock.schedule_once(lambda dt: self.on_reward(), 0.5)
+
+
+class BrokenAd:
+    """Приложение живёт, но пишет причину на экран вместо краша."""
+
+    def __init__(self, on_error, message):
+        self._report = lambda: on_error(message)
+
+    def preload(self):
+        Clock.schedule_once(lambda dt: self._report(), 0.1)
+
+    def show(self):
+        self.preload()
 
 
 def get_ad_provider(on_reward, on_error):
     if sys.platform == "android":
-        from android_ad import YandexRewardedAd
-        return YandexRewardedAd(on_reward, on_error)
+        try:
+            from android_ad import YandexRewardedAd
+            return YandexRewardedAd(on_reward, on_error)
+        except Exception as exc:
+            print("[ads] провайдер рекламы не поднялся:")
+            print(traceback.format_exc())
+            return BrokenAd(on_error, f"реклама: {type(exc).__name__}: {exc}")
     return FakeAd(on_reward, on_error)
