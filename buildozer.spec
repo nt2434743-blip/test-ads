@@ -13,7 +13,7 @@ requirements = python3,kivy,pyjnius,requests,filetype,charset_normalizer==2.1.1
 # ПИН: стабильный релиз p4a. Читается buildozer только из секции [app].
 p4a.branch = v2026.05.09
 
-android.api = 35
+android.api = 33
 android.minapi = 24
 android.archs = arm64-v8a
 android.permissions = INTERNET,AD_ID
