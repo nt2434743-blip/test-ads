@@ -1,6 +1,7 @@
 name: Build APK
 on:
   push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -48,7 +49,8 @@ jobs:
           sed -n '/^\[app\]/,/^\[buildozer\]/p' buildozer.spec | grep "p4a.branch" \
             || { echo "!!! ПИН НЕ В СЕКЦИИ [app]"; exit 1; }
           echo "=== старые PIP-переменные ==="
-          if grep -E "PIP_PLATFORM|PIP_ONLY_BINARY" .github/workflows/build.yml; then
+          # Паттерн в виде (A|B) не совпадает сам с собой в тексте этого файла
+          if grep -E 'PIP_(PLATFORM|ONLY_BINARY)' .github/workflows/build.yml; then
             echo "!!! STALE PIP VARS"; exit 1
           else
             echo "OK: no stale PIP vars"
