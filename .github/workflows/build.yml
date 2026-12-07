@@ -31,7 +31,10 @@ jobs:
         run: |
           pip install buildozer cython==0.29.34
 
-      # ФИКС "Aidl not found" + платформы 33 (targetSdk) и 34 (compileSdk)
+      # ФИКС "Aidl not found" + ФИКС "Requested API target 33 is not available":
+      # p4a проверяет платформы в ДЕФОЛТНОМ SDK раннера ($ANDROID_HOME),
+      # поэтому android-33 ставится в ОБОИХ SDK. Без второй установки —
+      # именно она отличала успешный build26 от упавшего build28.
       - name: Pre-install SDK components (aidl, platforms 33/34)
         run: |
           SDK=$HOME/.buildozer/android/platform/android-sdk
@@ -39,16 +42,16 @@ jobs:
           SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
           yes | $SDKM --sdk_root=$SDK --licenses
           yes | $SDKM --sdk_root=$SDK "platform-tools" "platforms;android-33" "platforms;android-34" "platforms;android-35" "build-tools;34.0.0"
+          # Платформа 33 в дефолтный SDK раннера — её читает p4a
+          yes | $SDKM --licenses > /dev/null
+          yes | $SDKM "platforms;android-33"
           ln -sfn $ANDROID_HOME/cmdline-tools/latest $SDK/cmdline-tools/latest
           ln -sfn $SDK/cmdline-tools/latest $SDK/tools
-          test -d "$SDK/platforms/android-33" || { echo "FAIL: нет android-33"; exit 1; }
-          test -d "$SDK/platforms/android-34" || { echo "FAIL: нет android-34"; exit 1; }
+          test -d "$SDK/platforms/android-33" || { echo "FAIL: нет android-33 в SDK buildozer"; exit 1; }
+          test -d "$SDK/platforms/android-34" || { echo "FAIL: нет android-34 в SDK buildozer"; exit 1; }
+          test -d "$ANDROID_HOME/platforms/android-33" || { echo "FAIL: нет android-33 в SDK раннера"; exit 1; }
 
-      # ФИКС AAR metadata: p4a рендерит compileSdkVersion и targetSdkVersion
-      # из одной переменной android.api (= 33), но зависимости рекламного SDK
-      # требуют compileSdk >= 34. compileSdk не влияет на поведение приложения,
-      # поэтому патчим в шаблоне только его; targetSdk остаётся 33 —
-      # это и есть обход краша hidapi на Android 14+.
+      # ФИКС AAR metadata: compileSdk 34 при targetSdk 33 (краш hidapi)
       - name: Clone p4a and patch compileSdk to 34
         run: |
           P4A_DIR=/home/runner/.buildozer/android/platform/p4a
