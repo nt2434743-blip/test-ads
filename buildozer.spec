@@ -8,20 +8,22 @@ version = 0.1.0
 source.dir = .
 source.filename = main.py
 
-# pyjnius 1.9.0 и kivy 2.3.2 — единственная пара с поддержкой Python 3.14,
-# который собирает p4a master. pyjnius 1.9.0 идёт готовым колесом
-# android_24_arm64_v8a, kivy 2.3.2 собирается рецептом.
-requirements = python3,kivy==2.3.2,pyjnius==1.9.0
+# Версии kivy/pyjnius задаёт рецепт релиза p4a — не пинаем вручную,
+# внутри релиза они согласованы между собой и с его Python
+requirements = python3,kivy,pyjnius
 
-# SDK 8 требует compileSdkVersion 35+
+# SDK 8 требует compileSdkVersion 35+ и minSdk 21+ (берем 24)
 android.api = 35
 android.minapi = 24
 android.archs = arm64-v8a
 android.permissions = INTERNET,AD_ID
 
-# SDK Яндекса: новые версии НЕ публикуются в Maven Central,
-# поэтому нужен репозиторий Яндекса.
-android.gradle_repositories = maven { url "https://ads.maven.yandex.net/maven2/" }
+# SDK Яндекса НЕ публикуется в Maven Central — нужен репозиторий Яндекса.
+# Официальный URL: https://ads.maven.yandex.net/ (без /maven2/).
+# Имя опции в default.spec задокументировано двусмысленно, поэтому
+# пишем ОБА варианта: игнорируемое — безвредно, нужное — сработает.
+android.gradle_repositories = "maven { url 'https://ads.maven.yandex.net/' }"
+android.add_gradle_repositories = "maven { url 'https://ads.maven.yandex.net/' }"
 android.gradle_dependencies = com.yandex.android:mobileads:8.6.0
 
 android.accept_sdk_license = True
@@ -36,3 +38,9 @@ warn_on_root = 1
 source.include_exts = py,png,jpg,kv,atlas
 source.exclude_dirs = tests,.git,__pycache__,bin,.buildozer
 source.exclude_patterns = *.md,*.spec,*.yml,Makefile
+
+[buildozer]
+# ПИН: стабильный релиз p4a (10.05.2026) вместо подвижного master.
+# Внутри: согласованные рецепты kivy/pyjnius и свой pip —
+# баги master'а (теги андроид-колёс, Python 3.14) сюда не попадают.
+p4a.branch = v2026.05.09
