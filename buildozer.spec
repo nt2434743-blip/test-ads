@@ -8,11 +8,11 @@ version = 0.1.0
 source.dir = .
 source.filename = main.py
 
-# Версии kivy/pyjnius задаёт рецепт релиза p4a — не пинаем вручную,
-# внутри релиза они согласованы между собой и с его Python
+# Версии kivy/pyjnius задаёт рецепт релиза p4a — не пинаем вручную:
+# внутри релиза v2026.05.09 они согласованы между собой и с его Python 3.11
 requirements = python3,kivy,pyjnius
 
-# SDK 8 требует compileSdkVersion 35+ и minSdk 21+ (берем 24)
+# SDK 8 требует compileSdkVersion 35+ и minSdk 21+
 android.api = 35
 android.minapi = 24
 android.archs = arm64-v8a
@@ -21,7 +21,7 @@ android.permissions = INTERNET,AD_ID
 # SDK Яндекса НЕ публикуется в Maven Central — нужен репозиторий Яндекса.
 # Официальный URL: https://ads.maven.yandex.net/ (без /maven2/).
 # Имя опции в default.spec задокументировано двусмысленно, поэтому
-# пишем ОБА варианта: игнорируемое — безвредно, нужное — сработает.
+# пишем ОБА варианта: незнакомое buildozer молча игнорирует.
 android.gradle_repositories = "maven { url 'https://ads.maven.yandex.net/' }"
 android.add_gradle_repositories = "maven { url 'https://ads.maven.yandex.net/' }"
 android.gradle_dependencies = com.yandex.android:mobileads:8.6.0
@@ -41,6 +41,7 @@ source.exclude_patterns = *.md,*.spec,*.yml,Makefile
 
 [buildozer]
 # ПИН: стабильный релиз p4a (10.05.2026) вместо подвижного master.
-# Внутри: согласованные рецепты kivy/pyjnius и свой pip —
-# баги master'а (теги андроид-колёс, Python 3.14) сюда не попадают.
+# Закрывает баги master-стека: несовместимые теги андроид-колёс,
+# Python 3.14 без pyjnius/kivy. Здесь: Python 3.11, pyjnius 1.7.0,
+# NDK r28c — всё согласовано внутри релиза.
 p4a.branch = v2026.05.09
