@@ -87,7 +87,6 @@ class _LoadListener(PythonJavaClass):
     """Слушатель загрузки: SDK 8 — методы принимают конкретные классы."""
 
     __javainterfaces__ = ["com/yandex/mobile/ads/rewarded/RewardedAdLoadListener"]
-    __javacontext__ = "native"
 
     def __init__(self, on_loaded, on_failed):
         super().__init__()
@@ -112,7 +111,6 @@ class _EventListener(PythonJavaClass):
     """Слушатель жизненного цикла показа. Награда приходит в onRewarded."""
 
     __javainterfaces__ = ["com/yandex/mobile/ads/rewarded/RewardedAdEventListener"]
-    __javacontext__ = "native"
 
     def __init__(self, owner):
         super().__init__()
