@@ -22,6 +22,11 @@ class BrokenAd:
     """Приложение живёт, но пишет причину на экран вместо краша."""
 
     def __init__(self, on_error, message):
+        try:
+            from android_ad import sdk_diagnostics
+            message = f"{message}. Проверка: {sdk_diagnostics()}"
+        except Exception:
+            pass
         self._report = lambda: on_error(message)
 
     def preload(self):
