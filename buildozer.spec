@@ -3,7 +3,7 @@
 title = Ad Spike
 package.name = adspike
 package.domain = com.example.adspike
-version = 0.2.0
+version = 0.3.0
 
 source.dir = .
 source.filename = main.py
