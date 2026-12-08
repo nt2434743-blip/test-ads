@@ -73,6 +73,44 @@ jobs:
           set -o pipefail
           buildozer android debug 2>&1 | tee build.log
 
+      - name: Diagnose and fix packageDebug
+        if: failure()
+        run: |
+          DIST=$(find .buildozer/android/platform -maxdepth 4 -type d -name adspike | head -1)
+          echo "dist dir: $DIST"
+          cd "$DIST"
+          if [ -f app/build.gradle ]; then
+            GRADLE_FILE=app/build.gradle
+          else
+            GRADLE_FILE=build.gradle
+          fi
+          echo "patching: $GRADLE_FILE"
+          cat >> "$GRADLE_FILE" <<'EOF'
+
+          android {
+              packagingOptions {
+                  resources {
+                      excludes += ['META-INF/DEPENDENCIES', 'META-INF/*.version',
+                                   'META-INF/AL2.0', 'META-INF/LGPL2.1',
+                                   'META-INF/LICENSE*', 'META-INF/NOTICE*',
+                                   'META-INF/versions/**']
+                  }
+              }
+          }
+          EOF
+          ./gradlew packageDebug --stacktrace > stacktrace.txt 2>&1 || true
+          echo "===== STACKTRACE TAIL ====="
+          tail -n 150 stacktrace.txt
+          mkdir -p "$GITHUB_WORKSPACE/bin"
+          find build/outputs/apk -name '*.apk' -exec cp {} "$GITHUB_WORKSPACE/bin/" \; || true
+
+      - name: Upload recovered APK
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spike-apk-fix
+          path: bin/*.apk
+
       - name: Verify Yandex SDK inside APK
         run: |
           APK=$(ls bin/*.apk | head -1)
@@ -97,4 +135,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-log
-          path: build.log
+          path: |
+            build.log
+            .buildozer/android/platform/build-arm64-v8a/dists/adspike/stacktrace.txt
