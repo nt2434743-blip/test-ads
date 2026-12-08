@@ -1,10 +1,9 @@
 """Мост Kivy → Yandex Mobile Ads SDK 8 (rewarded) через Java-класс AdBridge.
 
 AdBridge вкомпилирован в APK шагом «Clone p4a, patch compileSdk and inject
-AdBridge» из build.yml: файл кладётся в pythonforandroid/bootstraps/common/
-build/src/main/java/org/adspike/ — стандартную Java-директорию, которую
-Gradle компилирует. Слушатели и выбор перегрузки loadAd разрешает javac,
-Python только вызывает статические методы моста и опрашивает состояние.
+AdBridge» из build.yml: файл кладётся в исходники bootstrap (src/main/java),
+которые Gradle компилирует. Слушатели и выбор перегрузки loadAd разрешает
+javac, Python только вызывает статические методы моста и опрашивает состояние.
 """
 import traceback
 import zipfile
@@ -86,7 +85,11 @@ except Exception:
 
 
 class YandexRewardedAd:
-    """Rewarded-реклама Yandex SDK 8 с колбэками в Kivy."""
+    """Rewarded-реклама Yandex SDK 8 с колбэками в Kivy.
+
+    Состояние моста опрашивается каждые 0.5 с и маппится на
+    on_reward / on_error. Прямых вызовов SDK из pyjnius нет.
+    """
 
     def __init__(self, on_reward, on_error):
         self._on_reward = on_reward
@@ -95,6 +98,7 @@ class YandexRewardedAd:
         self._prev_state = "idle"
         if _BRIDGE is None:
             _scan_apk()
+        Clock.schedule_interval(self._poll_bridge, 0.5)
         Clock.schedule_once(lambda dt: self.preload(), 2.0)
 
     def preload(self):
@@ -106,7 +110,7 @@ class YandexRewardedAd:
         self._reward_fired = False
         try:
             state = _BRIDGE.getState()
-            if state in ("idle", "loading", "ready", "showing"):
+            if state in ("loading", "ready", "showing"):
                 return
             _BRIDGE.load(_Activity.mActivity, DEMO_BLOCK_ID)
             self._prev_state = "loading"
