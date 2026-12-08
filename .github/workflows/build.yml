@@ -80,15 +80,15 @@ jobs:
           }
           EOF
           done
-          echo "=== injecting AdBridge.java ==="
+          echo "=== injecting AdBridge.java into src/main/java ==="
           INJ=0
-          for src in $(find "$P4A_DIR/pythonforandroid/bootstraps" -type d -name src -path '*build*'); do
+          for src in $(find "$P4A_DIR/pythonforandroid/bootstraps" -type d -path '*/build/src/main/java'); do
             mkdir -p "$src/org/adspike"
             cp adspike_java/AdBridge.java "$src/org/adspike/AdBridge.java"
             echo "injected: $src/org/adspike/AdBridge.java"
             INJ=1
           done
-          [ "$INJ" = "1" ] || { echo "FAIL: bootstrap src dirs not found"; exit 1; }
+          [ "$INJ" = "1" ] || { echo "FAIL: no */build/src/main/java dirs in bootstraps"; exit 1; }
 
       - name: Verify config actually used
         run: |
@@ -141,7 +141,7 @@ jobs:
           name: spike-apk-fix
           path: bin/*.apk
 
-      - name: Verify Yandex SDK inside APK
+      - name: Verify Yandex SDK and AdBridge inside APK
         run: |
           APK=$(ls bin/*.apk | head -1)
           TMP=$(mktemp -d)
@@ -149,7 +149,13 @@ jobs:
           if grep -a -q "com/yandex/mobile/ads" "$TMP"/classes*.dex; then
             echo "OK: Yandex SDK classes present in APK"
           else
-            echo "FAIL: Yandex SDK classes missing from APK - gradle did not include dependency"
+            echo "FAIL: Yandex SDK classes missing from APK"
+            exit 1
+          fi
+          if grep -a -q "org/adspike/AdBridge" "$TMP"/classes*.dex; then
+            echo "OK: AdBridge compiled into APK"
+          else
+            echo "FAIL: AdBridge missing from APK"
             exit 1
           fi
 
