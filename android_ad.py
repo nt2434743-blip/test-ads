@@ -51,6 +51,7 @@ _Activity = autoclass("org.kivy.android.PythonActivity")
 _AdRequest = _load_class("com.yandex.mobile.ads.common.AdRequest")
 _RewardedAdLoader = _load_class("com.yandex.mobile.ads.rewarded.RewardedAdLoader")
 _RewardedAd = _load_class("com.yandex.mobile.ads.rewarded.RewardedAd")
+_AdRequestBuilder = _load_class("com.yandex.mobile.ads.common.AdRequest$Builder")
 
 _required = {
     "AdRequest": _AdRequest,
@@ -165,7 +166,7 @@ class YandexRewardedAd:
         if self._ready or self._loading:
             return
         try:
-            request = _AdRequest.Builder(DEMO_BLOCK_ID).build()
+            request = _AdRequestBuilder(DEMO_BLOCK_ID).build()
             self._load_listener = _LoadListener(self._loaded, self._load_failed)
             self._loader = _RewardedAdLoader(_Activity.mActivity)
             self._loader.loadAd(request, self._load_listener)
