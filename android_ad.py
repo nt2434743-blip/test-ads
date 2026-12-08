@@ -47,6 +47,29 @@ def sdk_diagnostics():
     return "; ".join(_diag) or "классы SDK загрузились нормально"
 
 
+def _invoke_load_ad(loader, request, listener):
+    """Вызывает loadAd(AdRequest, RewardedAdLoadListener) через отражение.
+
+    Прямой вызов через pyjnius опасен: в SDK 8 (Kotlin) у RewardedAdLoader
+    два перегруза loadAd — публичный с листенером и suspend-версия с
+    Continuation. pyjnius выбирает suspend-версию, JNI отбрасывает аргумент
+    с ошибкой 'bad arguments', и Android убивает процесс (SIGABRT).
+    Отражение вызывает строго нужный перегруз по типам параметров.
+    """
+    methods = loader.getClass().getMethods()
+    for i in range(len(methods)):
+        m = methods[i]
+        if m.getName() != "loadAd":
+            continue
+        params = m.getParameterTypes()
+        if (len(params) == 2
+                and params[0].getName().endswith("common.AdRequest")
+                and params[1].getName().endswith("RewardedAdLoadListener")):
+            m.invoke(loader, request, listener)
+            return
+    raise RuntimeError("метод loadAd(AdRequest, RewardedAdLoadListener) не найден")
+
+
 _Activity = autoclass("org.kivy.android.PythonActivity")
 _AdRequest = _load_class("com.yandex.mobile.ads.common.AdRequest")
 _RewardedAdLoader = _load_class("com.yandex.mobile.ads.rewarded.RewardedAdLoader")
@@ -169,7 +192,7 @@ class YandexRewardedAd:
             request = _AdRequestBuilder(DEMO_BLOCK_ID).build()
             self._load_listener = _LoadListener(self._loaded, self._load_failed)
             self._loader = _RewardedAdLoader(_Activity.mActivity)
-            self._loader.loadAd(request, self._load_listener)
+            _invoke_load_ad(self._loader, request, self._load_listener)
             self._loading = True
         except Exception as e:
             print("[android_ad] loadAd не удался:")
