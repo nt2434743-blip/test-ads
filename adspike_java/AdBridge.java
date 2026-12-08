@@ -1,5 +1,6 @@
 package org.adspike;
 
+import android.app.Activity;
 import android.content.Context;
 
 import com.yandex.mobile.ads.common.AdRequest;
@@ -78,7 +79,7 @@ public class AdBridge {
             });
     }
 
-    public static void show(Context context) {
+    public static void show(Activity context) {
         RewardedAd current = ad;
         if (current != null) {
             state = "showing";
