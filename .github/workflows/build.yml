@@ -45,15 +45,23 @@ jobs:
 
       - name: Clone p4a, patch compileSdk and inject AdBridge
         run: |
-          P4A_DIR=/home/runner/.buildozer/android/platform/python-for-android
-          if [ ! -d "$P4A_DIR" ]; then
-            mkdir -p $(dirname $P4A_DIR)
-            git clone https://github.com/kivy/python-for-android.git $P4A_DIR
+          P4A_DIR=$(sed -n '/^\[app\]/,/^\[buildozer\]/p' buildozer.spec \
+            | grep '^p4a.source_dir' | head -1 | cut -d'=' -f2 | xargs)
+          if [ -z "$P4A_DIR" ]; then
+            P4A_DIR=/home/runner/.buildozer/android/platform/p4a
+          elif [ "${P4A_DIR#/}" = "$P4A_DIR" ]; then
+            P4A_DIR="$GITHUB_WORKSPACE/$P4A_DIR"
           fi
-          git -C $P4A_DIR checkout 58d21141f17c889bf8585f5665921d72028f8831 \
+          echo "p4a dir from spec: $P4A_DIR"
+          mkdir -p "$P4A_DIR"
+          if [ ! -d "$P4A_DIR/.git" ]; then
+            rm -rf "$P4A_DIR"
+            git clone https://github.com/kivy/python-for-android.git "$P4A_DIR"
+          fi
+          git -C "$P4A_DIR" checkout 58d21141f17c889bf8585f5665921d72028f8831 \
             || echo "warn: commit not found, staying on HEAD"
           echo "=== actual p4a commit ==="
-          git -C $P4A_DIR log -1 --oneline
+          git -C "$P4A_DIR" log -1 --oneline
           grep -rlF 'compileSdkVersion {{ android_api }}' "$P4A_DIR/pythonforandroid/bootstraps" \
             | xargs -r sed -i 's/compileSdkVersion {{ android_api }}/compileSdkVersion 34/'
           grep -rlF 'compileSdk {{ android_api }}' "$P4A_DIR/pythonforandroid/bootstraps" \
